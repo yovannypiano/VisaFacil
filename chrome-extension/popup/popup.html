@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VisaFácil — Transferencia DS-160</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">V</div>
+        <div>
+          <div class="title">VisaFácil · DS-160</div>
+          <div class="subtitle">Transferencia verificada (Fase 1)</div>
+        </div>
+      </div>
+      <button type="button" id="clearBtn" class="ghost-btn hidden" title="Limpiar datos cargados">
+        Limpiar
+      </button>
+    </header>
+
+    <main class="container">
+      <div id="statusBanner" class="banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- Vista cuando aún no hay solicitud cargada en la extensión -->
+      <section id="emptyStateSection" class="card">
+        <h2>1. Conectar con tu solicitud en VisaFácil</h2>
+        <p class="muted">
+          Obtén los datos de Fase 1 (Nombre y apellidos, Fecha de nacimiento y Pasaporte) desde tu pestaña abierta de VisaFácil o introduce el código efímero generado al pulsar <b>«Transferir al DS-160»</b>.
+        </p>
+
+        <button type="button" id="captureFromTabBtn" class="primary-btn full-width">
+          Obtener datos de la pestaña actual de VisaFácil
+        </button>
+
+        <div class="divider"><span>o usar código efímero de un solo uso</span></div>
+
+        <form id="ticketForm" class="ticket-form">
+          <label for="ticketInput" class="field-label">Código de transferencia (ej. VFT-A1B2C3):</label>
+          <div class="ticket-row">
+            <input
+              id="ticketInput"
+              type="text"
+              placeholder="VFT-..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              required
+            />
+            <button type="submit" class="secondary-btn">Cargar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Vista previa de los 3 campos de Fase 1 antes de transferir -->
+      <section id="previewSection" class="card hidden">
+        <div class="section-header">
+          <span class="badge" id="appCodeBadge">VF-2026</span>
+          <span class="phase-tag" id="phaseTag">Personal 1 + Pasaporte</span>
+        </div>
+
+        <h2>Vista previa de datos a transferir</h2>
+        <p class="muted">
+          Verifica que tus datos sean exactos antes de confirmar la transferencia a la página abierta.
+        </p>
+
+        <dl class="summary-grid">
+          <div class="summary-item">
+            <dt>1. Apellidos y Nombres (Surnames / Given Names)</dt>
+            <dd id="previewFullName">—</dd>
+          </div>
+          <div class="summary-item" id="previewExtraRow">
+            <dt>2. Otros datos Personal 1 (Sexo, Estado civil, Telecode)</dt>
+            <dd id="previewPersonalExtra">—</dd>
+          </div>
+          <div class="summary-item">
+            <dt>3. Fecha y lugar de nacimiento</dt>
+            <dd id="previewBirthDate">—</dd>
+          </div>
+          <div class="summary-item">
+            <dt>4. Número de pasaporte (Sección Pasaporte)</dt>
+            <dd id="previewPassport">—</dd>
+          </div>
+        </dl>
+
+        <div class="actions-stack">
+          <button type="button" id="inspectPageBtn" class="secondary-btn full-width">
+            Verificar campos compatibles en esta pestaña
+          </button>
+
+          <label class="confirm-checkbox">
+            <input type="checkbox" id="userConfirmCheckbox" />
+            <span>
+              Confirmo que he revisado la vista previa y autorizo completar únicamente los campos oficiales identificados en esta página.
+            </span>
+          </label>
+
+          <button type="button" id="executeTransferBtn" class="primary-btn full-width" disabled>
+            Confirmar y transferir a esta página
+          </button>
+        </div>
+      </section>
+
+      <!-- Resultado detallado campo por campo: cuáles se completaron y cuáles requieren intervención manual -->
+      <section id="reportSection" class="card hidden">
+        <h2 id="reportTitle">Diagnóstico de campos en la página actual</h2>
+        <p id="reportSummaryText" class="muted"></p>
+        <ul id="reportList" class="report-list"></ul>
+      </section>
+
+      <footer class="security-footer">
+        <strong>Garantía de control del usuario:</strong> Esta extensión nunca envía ni firma la solicitud, no pulsa botones de confirmación ni elude CAPTCHA o controles del sitio oficial.
+      </footer>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "VisaFácil — Asistente de Transferencia DS-160 (Fase 1)",
+  "version": "1.0.0",
+  "description": "Transfiere con confirmación del usuario los campos verificados de Fase 1 (Nombre y apellidos, Fecha de nacimiento y Pasaporte) desde VisaFácil al formulario DS-160.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://ceac.state.gov/*",
+    "http://localhost:5185/*",
+    "http://localhost:5173/*",
+    "http://localhost:4410/*",
+    "http://localhost:4000/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "VisaFácil — Transferir al DS-160",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:5185/*",
+        "http://localhost:5173/*"
+      ],
+      "js": [
+        "content-visafacil.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://ceac.state.gov/*",
+        "http://localhost:5185/simulador-ceac*",
+        "http://localhost:5173/simulador-ceac*"
+      ],
+      "js": [
+        "content-ceac.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

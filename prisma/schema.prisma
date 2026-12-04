@@ -1,0 +1,167 @@
+// Esquema oficial de Prisma para VisaFácil
+// En producción cambiar provider = "postgresql" y DATABASE_URL="postgresql://..."
+// En entorno local sin servicio Postgres activo funciona de forma transparente con SQLite.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  passwordHash        String
+  fullName            String
+  accountType         String    @default("PERSONAL") // PERSONAL | AGENCY
+  emailVerified       Boolean   @default(false)
+  verificationToken   String?
+  resetPasswordToken  String?
+  resetPasswordExpiry DateTime?
+  locale              String    @default("es")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  applications        VisaApplication[] @relation("ApplicantApplications")
+  memberships         AgencyMember[]
+  auditLogs           AuditLog[]
+  notes               ApplicationNote[]
+  sessions            UserSession[]
+}
+
+model UserSession {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String   @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+}
+
+model Agency {
+  id              String   @id @default(cuid())
+  name            String
+  taxId           String?
+  contactEmail    String
+  contactPhone    String?
+  retentionDays   Int      @default(365)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  members         AgencyMember[]
+  invitations     AgencyInvitation[]
+  applications    VisaApplication[]
+  auditLogs       AuditLog[]
+}
+
+model AgencyMember {
+  id        String   @id @default(cuid())
+  agencyId  String
+  agency    Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   @default("AGENT") // OWNER | ADMIN | AGENT | REVIEWER
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([agencyId, userId])
+}
+
+model AgencyInvitation {
+  id         String   @id @default(cuid())
+  agencyId   String
+  agency     Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  email      String
+  fullName   String
+  role       String   @default("AGENT") // ADMIN | AGENT | REVIEWER
+  token      String   @unique
+  status     String   @default("PENDING") // PENDING | ACCEPTED | REVOKED
+  invitedBy  String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+}
+
+model VisaApplication {
+  id                   String   @id @default(cuid())
+  code                 String   @unique
+  title                String
+  visaCategory         String   @default("B1/B2")
+  questionnaireVersion String   @default("DS160-2026.1")
+  status               String   @default("NUEVO")
+  // Estados permitidos:
+  // NUEVO | EN_PREPARACION | PENDIENTE_DE_INFORMACION | EN_REVISION | LISTO_PARA_SITIO_OFICIAL | ARCHIVADO
+
+  ownerId              String?
+  owner                User?    @relation("ApplicantApplications", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  agencyId             String?
+  agency               Agency?  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  clientFullName       String
+  clientEmail          String?
+  clientPhone          String?
+  assignedAgentId      String?
+  clientAuthorized     Boolean  @default(true)
+
+  currentStepIndex     Int      @default(0)
+  completionPercent    Int      @default(0)
+  revision             Int      @default(1) // Para control optimista de concurrencia y conflictos
+
+  answersJson          String   @default("{}")
+  encryptedVaultJson   String?  // Almacenamiento cifrado AES-256-GCM para documentos/identificadores sensibles
+
+  confirmedByApplicant Boolean  @default(false)
+  confirmedAt          DateTime?
+  archivedAt           DateTime?
+  retentionExpiresAt   DateTime?
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  notes                ApplicationNote[]
+  auditLogs            AuditLog[]
+  documents            EncryptedDocument[]
+}
+
+model ApplicationNote {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   VisaApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content       String
+  isInternal    Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+}
+
+model EncryptedDocument {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   VisaApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  docType       String          // PASSPORT_METADATA | PHOTO_SPEC | SUPPORT_NOTE
+  fileName      String
+  mimeType      String
+  cipherText    String          // Contenido cifrado con AES-256-GCM
+  iv            String
+  authTag       String
+  createdAt     DateTime        @default(now())
+}
+
+model AuditLog {
+  id            String           @id @default(cuid())
+  agencyId      String?
+  agency        Agency?          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  applicationId String?
+  application   VisaApplication? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actorId       String?
+  actor         User?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action        String
+  details       String?
+  createdAt     DateTime         @default(now())
+}
