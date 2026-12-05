@@ -4,6 +4,9 @@
   "private": true,
   "description": "VisaFácil — SaaS para preparar el formulario DS-160 paso a paso, sin complicaciones",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "tsx watch src/server/index.ts",

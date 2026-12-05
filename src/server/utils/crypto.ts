@@ -2,9 +2,23 @@ import crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 
+const DEV_FALLBACK_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const HEX_64_REGEX = /^[0-9a-fA-F]{64}$/;
+
 function getEncryptionKey(): Buffer {
-  const hexKey = process.env.ENCRYPTION_KEY || '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-  if (hexKey.length === 64) {
+  const configuredKey = process.env.ENCRYPTION_KEY?.trim();
+
+  if (process.env.NODE_ENV === 'production') {
+    if (!configuredKey || !HEX_64_REGEX.test(configuredKey)) {
+      throw new Error(
+        'ENCRYPTION_KEY es obligatoria en producción y debe ser una clave hexadecimal de 64 caracteres (32 bytes).'
+      );
+    }
+    return Buffer.from(configuredKey, 'hex');
+  }
+
+  const hexKey = configuredKey || DEV_FALLBACK_KEY;
+  if (HEX_64_REGEX.test(hexKey)) {
     return Buffer.from(hexKey, 'hex');
   }
   return crypto.createHash('sha256').update(hexKey).digest();

@@ -2,7 +2,18 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../db';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'visafacil-super-secret-jwt-key-2026-deterministic-mvp';
+const DEV_FALLBACK_JWT_SECRET = 'visafacil-super-secret-jwt-key-2026-deterministic-mvp';
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (process.env.NODE_ENV === 'production') {
+    if (!secret || secret.length < 32) {
+      throw new Error('JWT_SECRET es obligatoria en producción y debe tener al menos 32 caracteres.');
+    }
+    return secret;
+  }
+  return secret || DEV_FALLBACK_JWT_SECRET;
+}
 
 export interface AuthUserPayload {
   userId: string;
@@ -25,12 +36,12 @@ declare global {
 }
 
 export function signAuthToken(payload: AuthUserPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 }
 
 export function verifyAuthToken(token: string): AuthUserPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as AuthUserPayload;
+    return jwt.verify(token, getJwtSecret()) as AuthUserPayload;
   } catch {
     return null;
   }
